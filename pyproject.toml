@@ -1,0 +1,62 @@
+[project]
+name = "student-tests"
+version = "0.1.0"
+description = "API and database tests for the person app"
+readme = "README.md"
+
+requires-python = ">=3.15"
+dependencies = [
+    "assertpy>=2.36.1",
+    "psycopg2-binary>=2.9.13",
+    "pydantic>=2.14.4",
+    "python-dateutil>=4.0.0",
+    "python-dotenv>=1.2.4",
+    "typing-extensions>=4.16.0",
+    "urllib3>=2.8.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+# API clients, one line each: Python package = URL of the OpenAPI spec.
+# `uv sync` generates them (hatch_build.py)
+# TODO 2: set the address of the OpenAPI specification
+[tool.hatch.build.hooks.custom.clients]
+persons_api_client = "TODO"
+
+# Database models, one line each: Python module = prefix of its settings in .env (PERSONS_DB_URL, _USER, _PASSWORD).
+# First time: copy .env.example to .env. The database must be running.
+# `uv sync` generates a Pydantic model per table (person -> PersonRow); the queries are in config/db/mapper
+# After a schema change: uv sync --reinstall-package student-tests
+[tool.hatch.build.hooks.custom.databases]
+persons_db_models = "PERSONS_DB"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# lets the tests import the config folder
+pythonpath = ["."]
+# external tests talk to public servers on the internet: run them with -m external
+addopts = "-ra -m 'not external' -s -v"
+markers = ["external: talks to a public server on the internet (skipped unless -m external)"]
+# show HTTP requests and responses (config/logging_client.py); hide them with --log-cli-level=ERROR
+log_cli = true
+log_cli_level = "INFO"
+# path:line is clickable in the terminal; the HTTP log text starts on the next line
+log_cli_format = "%(levelname)s %(pathname)s:%(lineno)d\n%(message)s"
+
+# --- Client generation: no need to touch anything below to add or change a client ---
+
+[build-system]
+# The generator is a Java program: building needs Java on PATH
+requires = ["hatchling", "openapi-generator-cli==7.28.0", "psycopg2-binary==2.9.13", "python-dotenv==1.2.4"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# The wheel holds only the generated clients
+bypass-selection = true
+
+[tool.uv]
+# uv regenerates the clients when one of these files changes
+cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { file = ".env" }, { file = "openapi/*.json" }]
